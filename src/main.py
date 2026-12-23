@@ -24,6 +24,34 @@ def plain(value) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def normalize_created_at(value) -> str:
+    if value is None:
+        return ""
+
+    if isinstance(value, (int, float)):
+        try:
+            return datetime.fromtimestamp(float(value), timezone.utc).isoformat(
+                timespec="seconds"
+            ).replace("+00:00", "Z")
+        except (OverflowError, OSError, ValueError):
+            return ""
+
+    text = str(value).strip()
+    if not text:
+        return ""
+
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).isoformat(
+        timespec="seconds"
+    ).replace("+00:00", "Z")
+
+
 def get_listings() -> list[dict]:
     found = []
     # Arbeitnow public API
@@ -35,7 +63,7 @@ def get_listings() -> list[dict]:
                 "company": plain(item.get("company_name")),
                 "location": plain(item.get("location")),
                 "description": plain(item.get("description")),
-                "url": item.get("url", ""), "created_at": item.get("created_at"),
+                "url": item.get("url", ""), "created_at": normalize_created_at(item.get("created_at")),
                 "remote": bool(item.get("remote")), "job_type": plain(item.get("job_type")),
             })
     except Exception as exc:
@@ -50,7 +78,7 @@ def get_listings() -> list[dict]:
                 "company": plain(item.get("company_name")),
                 "location": plain(item.get("candidate_required_location")),
                 "description": plain(item.get("description")),
-                "url": item.get("url", ""), "created_at": item.get("publication_date"),
+                "url": item.get("url", ""), "created_at": normalize_created_at(item.get("publication_date")),
                 "remote": True, "job_type": plain(item.get("job_type")),
             })
     except Exception as exc:
@@ -108,10 +136,21 @@ def score_job(job: dict) -> dict:
     return job
 
 
+def sort_jobs(jobs: list[dict]) -> list[dict]:
+    return sorted(
+        jobs,
+        key=lambda job: (
+            int(job["score"]),
+            normalize_created_at(job.get("created_at")),
+        ),
+        reverse=True,
+    )
+
+
 def main() -> None:
     REPORTS.mkdir(exist_ok=True)
     jobs = [score_job(j) for j in get_listings()]
-    jobs.sort(key=lambda j: (j["score"], j["created_at"] or ""), reverse=True)
+    jobs = sort_jobs(jobs)
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     json_path = REPORTS / f"{today}.json"
