@@ -1,0 +1,21 @@
+{
+  "candidate_name": "Lakhveer Singh",
+  "experience_years": 8,
+  "roles": [
+    "Senior Backend Engineer",
+    "Backend Engineer",
+    "Lead Backend Engineer",
+    "Node.js Architect",
+    "Java Backend Engineer",
+    "Spring Boot Developer"
+  ],
+  "locations": ["India", "Remote"],
+  "work_modes": ["remote", "hybrid"],
+  "employment_types": ["full-time"],
+  "role_terms": ["backend", "back-end", "server-side", "software engineer", "node.js", "nestjs", "java", "spring boot"],
+  "backend_terms": ["node.js", "nodejs", "nestjs", "java", "spring boot", "microservices", "typescript", "golang", "go"],
+  "distributed_terms": ["kafka", "rabbitmq", "grpc", "redis", "postgresql", "distributed systems", "aws", "gcp", "docker", "kubernetes", "cloud"],
+  "leadership_terms": ["lead", "tech lead", "architect", "mentoring", "team leadership", "senior"],
+  "minimum_score_for_priority": 80,
+  "maximum_age_days": 30
+}
