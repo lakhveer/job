@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+from io import BytesIO
 import os
 import unittest
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
 from src.application_events import handle_application_result
@@ -107,6 +109,25 @@ class TelegramApplicationNotificationTests(unittest.TestCase):
                 job_url="https://example.com/jobs/123",
                 applied_at="2026-12-23T10:00:00Z",
             )
+
+
+    @patch("src.telegram.urlopen")
+    def test_http_403_includes_telegram_reason_without_exposing_token(self, mock_urlopen):
+        mock_urlopen.side_effect = HTTPError(
+            "https://api.telegram.org/botSECRET_TOKEN/sendMessage",
+            403,
+            "Forbidden",
+            {},
+            BytesIO(b'{"ok":false,"description":"bot was blocked by the user"}'),
+        )
+
+        with self.assertRaisesRegex(
+            RuntimeError, "403 Forbidden.*bot was blocked by the user"
+        ) as raised:
+            send_test_notification()
+
+        self.assertNotIn("SECRET_TOKEN", str(raised.exception))
+        self.assertIn("send /start", str(raised.exception))
 
 
 if __name__ == "__main__":
