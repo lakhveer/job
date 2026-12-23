@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run job search
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m src.main
       - name: Commit report
         run: |
