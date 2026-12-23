@@ -18,6 +18,13 @@ def _send_message(message: str) -> bool:
     if not token or not chat_id:
         raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be configured")
 
+    bot_id, separator, _ = token.partition(":")
+    if separator and bot_id.isdigit() and chat_id == bot_id:
+        raise RuntimeError(
+            "TELEGRAM_CHAT_ID cannot be the bot's own ID. "
+            "Use the ID of a Telegram user or group that has started or added the bot."
+        )
+
     body = urlencode({
         "chat_id": chat_id,
         "text": message,

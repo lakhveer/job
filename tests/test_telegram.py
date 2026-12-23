@@ -129,6 +129,19 @@ class TelegramApplicationNotificationTests(unittest.TestCase):
         self.assertNotIn("SECRET_TOKEN", str(raised.exception))
         self.assertIn("send /start", str(raised.exception))
 
+    @patch.dict(os.environ, {
+        "TELEGRAM_BOT_TOKEN": "8820951296:unit-test-secret",
+        "TELEGRAM_CHAT_ID": "8820951296",
+    })
+    @patch("src.telegram.urlopen")
+    def test_chat_id_cannot_be_bot_own_id(self, mock_urlopen):
+        with self.assertRaisesRegex(
+            RuntimeError, "cannot be the bot's own ID"
+        ):
+            send_test_notification()
+
+        mock_urlopen.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
