@@ -158,6 +158,9 @@ def run_auto_apply(jobs: list[dict]) -> list[dict]:
         return []
 
     resume_path = os.environ.get("CANDIDATE_RESUME_PATH", "/tmp/candidate-resume.pdf")
+    if not os.environ.get("CANDIDATE_PROFILE_JSON", "").strip() or not Path(resume_path).is_file():
+        print("Auto-apply enabled but verified candidate profile or PDF resume is missing; skipping submissions.")
+        return []
     history_path = REPORTS / "applications.json"
     try:
         history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else []
