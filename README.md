@@ -26,15 +26,15 @@ GitHub Actions is a scheduled runner, not a persistent server. Usage is subject 
 The report explains each component. A score of 80+ means **review priority**, not guaranteed eligibility.
 
 ## Telegram notification configuration
-The repository includes `src/telegram.py`, which sends a Telegram message with the job link only when called with a confirmed `status="submitted"`.
-1. Create or rotate your Telegram bot token using @BotFather. Never commit the token or paste it into source files.
-2. Start a chat with your bot and obtain your numeric Telegram chat ID.
-3. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
-4. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repository secrets.
-5. The notifier is a helper for a future confirmed-application workflow; the current scheduled job search does not submit applications, so it will not send application-success notifications yet.
+- Configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repository Actions secrets.
+- `src/application_events.py` is the integration boundary: a portal adapter must call `handle_application_result(status="submitted", ...)` only after it receives authoritative submission confirmation.
+- The notifier rejects non-HTTPS job URLs and does not send for statuses other than `submitted`.
+- Unit tests in `tests/test_telegram.py` mock Telegram's HTTP API; they validate message construction and fail-closed behavior without sending a real Telegram message.
+
+The current product still has no job-portal submission adapter. Therefore, it cannot apply to jobs or produce real application-success events yet. The notifier is connected to the application-result event boundary, not to an automated apply engine.
 
 ## Important safeguards
-This version is discovery-only. It does **not** submit applications, log into job portals, solve CAPTCHAs, or send application-success notifications. Auto-submission requires an approved portal/browser integration, verified candidate facts, and explicit per-application authorization. Never put passwords, OAuth tokens, or API keys in repository files.
+This version is discovery-only. It does **not** submit applications, log into job portals, solve CAPTCHAs, or automatically send application-success notifications. Auto-submission requires an approved portal/browser integration, verified candidate facts, and explicit per-application authorization. Never put passwords, OAuth tokens, or API keys in repository files.
 
 Resume tailoring is intentionally not automated until a complete factual resume is supplied. The agent must not invent employers, dates, qualifications, skills, or achievements.
 
