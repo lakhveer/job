@@ -25,8 +25,16 @@ GitHub Actions is a scheduled runner, not a persistent server. Usage is subject 
 
 The report explains each component. A score of 80+ means **review priority**, not guaranteed eligibility.
 
+## Telegram notification configuration
+The repository includes `src/telegram.py`, which sends a Telegram message with the job link only when called with a confirmed `status="submitted"`.
+1. Create or rotate your Telegram bot token using @BotFather. Never commit the token or paste it into source files.
+2. Start a chat with your bot and obtain your numeric Telegram chat ID.
+3. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
+4. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repository secrets.
+5. The notifier is a helper for a future confirmed-application workflow; the current scheduled job search does not submit applications, so it will not send application-success notifications yet.
+
 ## Important safeguards
-This first version is discovery-only. It does **not** submit applications, log into job portals, solve CAPTCHAs, or send email. Auto-submission requires an approved portal/browser integration, verified candidate facts, and explicit per-application authorization. Never put passwords, OAuth tokens, or API keys in repository files.
+This version is discovery-only. It does **not** submit applications, log into job portals, solve CAPTCHAs, or send application-success notifications. Auto-submission requires an approved portal/browser integration, verified candidate facts, and explicit per-application authorization. Never put passwords, OAuth tokens, or API keys in repository files.
 
 Resume tailoring is intentionally not automated until a complete factual resume is supplied. The agent must not invent employers, dates, qualifications, skills, or achievements.
 
