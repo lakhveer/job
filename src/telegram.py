@@ -8,6 +8,7 @@ import html
 import json
 import os
 from urllib.parse import urlencode
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
@@ -29,10 +30,41 @@ def _send_message(message: str) -> bool:
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         method="POST",
     )
-    with urlopen(request, timeout=20) as response:
-        result = json.loads(response.read().decode("utf-8"))
+    try:
+        with urlopen(request, timeout=20) as response:
+            raw_response = response.read().decode("utf-8", errors="replace")
+    except HTTPError as error:
+        # Telegram returns a JSON description for errors such as 403 Forbidden.
+        # Never include the request URL because it contains the bot token.
+        raw_response = error.read().decode("utf-8", errors="replace")
+        try:
+            details = json.loads(raw_response).get("description", raw_response)
+        except (json.JSONDecodeError, AttributeError):
+            details = raw_response or error.reason
+
+        if error.code == 403:
+            raise RuntimeError(
+                "Telegram rejected the message (403 Forbidden): "
+                f"{details}. For a private chat, open your bot in Telegram, "
+                "press Start or send /start, and verify TELEGRAM_CHAT_ID. "
+                "Also check that the bot has not been blocked."
+            ) from None
+        raise RuntimeError(
+            f"Telegram API request failed (HTTP {error.code}): {details}"
+        ) from None
+    except URLError as error:
+        raise RuntimeError(
+            f"Could not reach the Telegram API: {error.reason}"
+        ) from None
+
+    try:
+        result = json.loads(raw_response)
+    except json.JSONDecodeError:
+        raise RuntimeError("Telegram returned an invalid JSON response") from None
+
     if not result.get("ok"):
-        raise RuntimeError("Telegram API rejected the notification")
+        description = result.get("description", "unknown Telegram API error")
+        raise RuntimeError(f"Telegram API rejected the notification: {description}")
     return True
 
 
