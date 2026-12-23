@@ -199,13 +199,14 @@ def main() -> None:
     md_path = REPORTS / f"{today}.md"
     json_path.write_text(json.dumps(jobs, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    confirmed_count = sum(result.get("status") == "submitted" for result in application_results)
     lines = [
         f"# Job Search Report — {today} (UTC)", "",
         f"- Candidate profile: {PREFS['candidate_name']}",
         f"- Listings evaluated: {len(jobs)}",
         f"- Review-priority threshold: {PREFS['minimum_score_for_priority']}/100",
         f"- Auto-apply attempts this run: {len(application_results)}",
-        f"- Confirmed submissions this run: {sum(r.get(\"status\") == \"submitted\" for r in application_results)}", "",
+        f"- Confirmed submissions this run: {confirmed_count}", "",
     ]
     if not jobs:
         lines += ["No listings were retrieved. Check the workflow logs and source availability.", ""]
