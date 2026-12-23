@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs
 
 from src.application_events import handle_application_result
+from src.telegram import send_test_notification
 
 
 class TelegramApplicationNotificationTests(unittest.TestCase):
@@ -17,6 +18,19 @@ class TelegramApplicationNotificationTests(unittest.TestCase):
         })
         self.env.start()
         self.addCleanup(self.env.stop)
+
+    @patch("src.telegram.urlopen")
+    def test_explicit_test_notification_is_clearly_labelled(self, mock_urlopen):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps({
+            "ok": True, "result": {"message_id": 124}
+        }).encode()
+        mock_urlopen.return_value = response
+
+        self.assertTrue(send_test_notification())
+        payload = parse_qs(mock_urlopen.call_args.args[0].data.decode())
+        self.assertIn("TEST", payload["text"][0])
+        self.assertIn("No job application was submitted", payload["text"][0])
 
     @patch("src.telegram.urlopen")
     def test_submitted_application_sends_message_with_job_link(self, mock_urlopen):
