@@ -174,17 +174,22 @@ def run_auto_apply(jobs: list[dict]) -> list[dict]:
         result = apply_job(job, resume_path)
         results.append(result)
         history.append(result)
+        # Persist portal result before notification so Telegram failures cannot
+        # cause a second application attempt on the next scheduled run.
+        history_path.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
         if result.get("status") == "submitted":
-            handle_application_result(
-                status="submitted",
-                company=result.get("company", ""),
-                role=result.get("role", ""),
-                job_url=result["job_url"],
-                applied_at=result.get("applied_at", ""),
-            )
+            try:
+                handle_application_result(
+                    status="submitted",
+                    company=result.get("company", ""),
+                    role=result.get("role", ""),
+                    job_url=result["job_url"],
+                    applied_at=result.get("applied_at", ""),
+                )
+            except Exception as exc:
+                print(f"WARN application confirmed but Telegram notification failed: {exc}", file=sys.stderr)
         print(f"Application result: {result.get('status')} — {job.get('company')} / {job.get('title')}: {result.get('reason', '')}")
 
-    history_path.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
     return results
 
 
