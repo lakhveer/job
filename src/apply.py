@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 
 SUPPORTED_HOSTS = {"boards.greenhouse.io", "job-boards.greenhouse.io"}
-PLACEHOLDER = re.compile(r"\\[[^]]+\\]|\\b(write an accurate|verified responsibility)\\b", re.I)
+PLACEHOLDER = re.compile(r"\[[^]]+\]|\b(write an accurate|verified responsibility)\b", re.I)
 
 
 def _candidate() -> dict:
@@ -40,7 +40,7 @@ def _greenhouse_job_id(url: str) -> tuple[str, str] | None:
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname not in SUPPORTED_HOSTS:
         return None
-    match = re.search(r"/([^/]+)/jobs/(\\d+)", parsed.path)
+    match = re.search(r"/([^/]+)/jobs/(\d+)", parsed.path)
     if not match:
         return None
     return match.group(1), match.group(2)
